@@ -1,0 +1,378 @@
+{
+  "name": "Automated Data Cleaning/Dashboard Pipeline(JSON Code)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1aFuwMPmu2t-Mg1zytJeGess8jqheS-1-",
+          "mode": "list",
+          "cachedResultName": "DataErrors",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1aFuwMPmu2t-Mg1zytJeGess8jqheS-1-"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        416,
+        -80
+      ],
+      "id": "b8128741-eeee-45c5-bdfd-fe016b74696a",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tU1pt74iQARvCI54",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{$node[\"Google Drive Trigger\"].json[\"id\"]}}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        624,
+        -80
+      ],
+      "id": "de2ff64b-0a32-454e-9622-182610de4674",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tU1pt74iQARvCI54",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "xls",
+        "options": {
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -80
+      ],
+      "id": "d747a670-c2ac-4b2b-abb1-148e22659795",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "fileName": "clean_dataset.xlsx",
+          "sheetName": "CleanedData"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        -32
+      ],
+      "id": "9a18b622-ee8b-4e72-9cd3-d376fd9a43d6",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "name": "clean_dataset.xlsx",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1rN2rhqpR1pOBtaIdck1mlBmBgqs6LW2n",
+          "mode": "list",
+          "cachedResultName": "CleanDatasets",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1rN2rhqpR1pOBtaIdck1mlBmBgqs6LW2n"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "40ee294b-a985-432a-b0be-c23042f35bd0",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tU1pt74iQARvCI54",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {
+          "binaryPropertyName": "data"
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2080,
+        48
+      ],
+      "id": "e242ab99-85e8-4060-ad99-3bca4ea78710",
+      "name": "Download file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tU1pt74iQARvCI54",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {
+          "headerRow": true,
+          "includeEmptyCells": true
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        2320,
+        96
+      ],
+      "id": "36ff2060-d16e-485b-b996-7495d1f28e2a",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $input.all().map(item => item.json);\n\n// ════════════════════════════════════════════════════════════════\n// STEP 1 — UTILITY FUNCTIONS\n// ════════════════════════════════════════════════════════════════\n\nfunction cleanText(val) {\n  if (val === null || val === undefined) return '';\n  return String(val).trim();\n}\n\nfunction toTitleCase(val) {\n  const s = cleanText(val);\n  if (!s) return '';\n  return s.toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());\n}\n\nfunction isNullish(val) {\n  return val === null || val === undefined || cleanText(String(val)) === '' || String(val).toLowerCase() === 'null' || String(val).toLowerCase() === 'nan' || String(val).toLowerCase() === 'n/a' || String(val).toLowerCase() === 'na' || String(val).toLowerCase() === 'undefined' || String(val).toLowerCase() === '#n/a';\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 2 — STATISTICS FOR IMPUTATION (mean, median, mode)\n// ════════════════════════════════════════════════════════════════\n\nfunction calcMean(arr) {\n  const v = arr.filter(x => !isNullish(x) && !isNaN(Number(x))).map(Number);\n  if (!v.length) return 0;\n  return parseFloat((v.reduce((a, b) => a + b, 0) / v.length).toFixed(4));\n}\n\nfunction calcMedian(arr) {\n  const v = arr.filter(x => !isNullish(x) && !isNaN(Number(x))).map(Number).sort((a, b) => a - b);\n  if (!v.length) return 0;\n  const mid = Math.floor(v.length / 2);\n  return parseFloat((v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2).toFixed(4));\n}\n\nfunction calcMode(arr) {\n  const freq = {};\n  arr.filter(x => !isNullish(x)).forEach(x => {\n    const k = String(x).trim().toLowerCase();\n    freq[k] = (freq[k] || 0) + 1;\n  });\n  let best = '', bestCount = 0;\n  for (const [k, c] of Object.entries(freq)) {\n    if (c > bestCount) { best = k; bestCount = c; }\n  }\n  return best;\n}\n\nfunction calcIQR(arr) {\n  const v = arr.filter(x => !isNullish(x) && !isNaN(Number(x))).map(Number).sort((a, b) => a - b);\n  if (v.length < 4) return { q1: null, q3: null, lower: null, upper: null };\n  const q1 = v[Math.floor(v.length * 0.25)];\n  const q3 = v[Math.floor(v.length * 0.75)];\n  const iqr = q3 - q1;\n  return { q1, q3, lower: q1 - 1.5 * iqr, upper: q3 + 1.5 * iqr };\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 3 — FIX DATA TYPES\n// ════════════════════════════════════════════════════════════════\n\nfunction coerceNumber(val) {\n  if (isNullish(val)) return null;\n  const stripped = String(val).replace(/[$€£¥,\\s]/g, '').trim();\n  const n = Number(stripped);\n  return isNaN(n) ? null : n;\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 4 — DATE STANDARDIZATION → DD-MM-YYYY\n// ════════════════════════════════════════════════════════════════\n\nfunction fixDate(val) {\n  const s = cleanText(String(val));\n  if (!s || isNullish(val)) return '';\n\n  // Already DD-MM-YYYY\n  if (/^\\d{2}-\\d{2}-\\d{4}$/.test(s)) return s;\n\n  // ISO with time: 2023-11-22T08:00:00.000Z\n  if (/^\\d{4}-\\d{2}-\\d{2}T/.test(s)) {\n    const [y, mo, d] = s.split('T')[0].split('-');\n    return `${d}-${mo}-${y}`;\n  }\n\n  // Already YYYY-MM-DD\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) {\n    const [y, mo, d] = s.split('-');\n    return `${d}-${mo}-${y}`;\n  }\n\n  // Excel ghost date\n  if (s.includes('1899-12-31T')) return '';\n\n  // MM/DD/YYYY or MM-DD-YYYY or MM.DD.YYYY\n  const mdy4 = s.match(/^(\\d{1,2})[\\/\\-\\.](\\d{1,2})[\\/\\-\\.](\\d{4})$/);\n  if (mdy4) {\n    const [, mo, d, y] = mdy4;\n    return `${d.padStart(2, '0')}-${mo.padStart(2, '0')}-${y}`;\n  }\n\n  // MM/DD/YY\n  const mdy2 = s.match(/^(\\d{1,2})[\\/\\-\\.](\\d{1,2})[\\/\\-\\.](\\d{2})$/);\n  if (mdy2) {\n    const [, mo, d, y] = mdy2;\n    return `${d.padStart(2, '0')}-${mo.padStart(2, '0')}-20${y}`;\n  }\n\n  // Month name: \"Jan 10 2024\" or \"10 Jan 2024\" or \"January 10, 2024\"\n  const months = { jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12 };\n  const named = s.match(/(\\d{1,2})\\s+([A-Za-z]+)\\s+(\\d{4})|([A-Za-z]+)\\s+(\\d{1,2})[,\\s]+(\\d{4})/);\n  if (named) {\n    let d, mo, y;\n    if (named[1]) { d = named[1]; mo = months[named[2].toLowerCase().slice(0,3)]; y = named[3]; }\n    else { mo = months[named[4].toLowerCase().slice(0,3)]; d = named[5]; y = named[6]; }\n    if (mo) return `${String(d).padStart(2,'0')}-${String(mo).padStart(2,'0')}-${y}`;\n  }\n\n  // Excel serial number\n  if (/^\\d{4,5}$/.test(s)) {\n    const epoch = new Date(1899, 11, 30);\n    const dateObj = new Date(epoch.getTime() + parseInt(s) * 86400000);\n    if (!isNaN(dateObj)) {\n      const d = String(dateObj.getDate()).padStart(2,'0');\n      const mo = String(dateObj.getMonth()+1).padStart(2,'0');\n      const y = dateObj.getFullYear();\n      return `${d}-${mo}-${y}`;\n    }\n  }\n\n  return s;\n}\n\nfunction fixTime(val) {\n  const s = cleanText(String(val));\n  if (!s || isNullish(val)) return '';\n  if (s.includes('1899-12-31T')) return s.split('T')[1].substring(0, 5);\n  if (s.includes('T')) return s.split('T')[1].substring(0, 5);\n  return s;\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 5 — CATEGORICAL STANDARDIZATION\n// ════════════════════════════════════════════════════════════════\n\nfunction fixGender(val) {\n  if (isNullish(val)) return 'Unknown';\n  const v = cleanText(String(val)).toLowerCase();\n  if (['male','m','man','boy','mr','gentleman'].includes(v)) return 'Male';\n  if (['female','f','woman','girl','mrs','ms','miss','lady'].includes(v)) return 'Female';\n  if (['other','non-binary','nonbinary','nb','prefer not to say'].includes(v)) return 'Other';\n  return 'Unknown';\n}\n\nfunction fixBoolean(val) {\n  if (isNullish(val)) return 'Unknown';\n  const v = cleanText(String(val)).toLowerCase();\n  if (['yes','true','1','y','active','enabled','on','checked','subscribed','verified','approved','present'].includes(v)) return 'Yes';\n  if (['no','false','0','n','inactive','disabled','off','unchecked','unsubscribed','rejected','absent'].includes(v)) return 'No';\n  return toTitleCase(String(val));\n}\n\nfunction fixSeverity(val) {\n  if (isNullish(val)) return 'Unknown';\n  const v = cleanText(String(val)).toLowerCase();\n  const map = {\n    fatal:'Fatal', critical:'Fatal', severe:'Fatal', extreme:'Fatal',\n    serious:'Serious', major:'Serious', high:'Serious',\n    moderate:'Moderate', medium:'Moderate', normal:'Moderate',\n    slight:'Slight', minor:'Slight', low:'Slight', minimal:'Slight',\n    info:'Info', informational:'Info'\n  };\n  return map[v] || toTitleCase(String(val));\n}\n\nfunction fixEmail(val) {\n  if (isNullish(val)) return '';\n  const s = cleanText(String(val)).toLowerCase().replace(/\\s+/g, '');\n  const fixed = s\n    .replace(/@gmial\\./, '@gmail.')\n    .replace(/@gmai\\./, '@gmail.')\n    .replace(/@yahooo\\./, '@yahoo.')\n    .replace(/@yaho\\./, '@yahoo.')\n    .replace(/@hotmial\\./, '@hotmail.')\n    .replace(/@outlok\\./, '@outlook.')\n    .replace(/@outloo\\./, '@outlook.');\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fixed) ? fixed : '';\n}\n\nfunction fixPhone(val) {\n  if (isNullish(val)) return '';\n  const digits = String(val).replace(/\\D/g, '');\n  return (digits.length >= 7 && digits.length <= 15) ? digits : '';\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 6 — CITY / TEXT SPELL CORRECTION\n// ════════════════════════════════════════════════════════════════\n\nconst CITY_CORRECTIONS = {\n  loondoon:'London', loondon:'London', londoon:'London', londn:'London', londno:'London', lodnon:'London',\n  manchesterr:'Manchester', mancheter:'Manchester', mancester:'Manchester', manchster:'Manchester',\n  brystol:'Bristol', bristal:'Bristol', bristle:'Bristol', bristoll:'Bristol',\n  glasgoe:'Glasgow', glasgo:'Glasgow', glasow:'Glasgow',\n  brmingham:'Birmingham', birminham:'Birmingham', birmingam:'Birmingham', birmigham:'Birmingham',\n  leedss:'Leeds', ledes:'Leeds',\n  liverpol:'Liverpool', liverpoool:'Liverpool', liverpoll:'Liverpool', lverpool:'Liverpool',\n  shefield:'Sheffield', sheffeld:'Sheffield', sheffiled:'Sheffield',\n  newyork:'New York', nwyork:'New York', newyrk:'New York',\n  losangeles:'Los Angeles', losangels:'Los Angeles',\n  chigaco:'Chicago', chicgo:'Chicago', chiago:'Chicago',\n  sydeny:'Sydney', sydny:'Sydney', sydey:'Sydney',\n  melbourn:'Melbourne', melbourm:'Melbourne', melborne:'Melbourne',\n  torotno:'Toronto', tronto:'Toronto', torornto:'Toronto',\n  monteral:'Montreal', montreall:'Montreal', monreal:'Montreal',\n  mumabi:'Mumbai', mubai:'Mumbai',\n  banglore:'Bangalore', bangalor:'Bangalore', bangalroe:'Bangalore',\n  deli:'Delhi', dlhi:'Delhi', delh:'Delhi',\n};\n\nfunction fixCity(val) {\n  if (isNullish(val)) return 'Unknown';\n  const lower = cleanText(String(val)).toLowerCase().replace(/\\s+/g, '');\n  return CITY_CORRECTIONS[lower] || toTitleCase(String(val));\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 7 — OUTLIER DETECTION & FIXING (IQR method)\n// ════════════════════════════════════════════════════════════════\n\nfunction fixNumber(val, min, max, fallback) {\n  if (isNullish(val)) return fallback;\n  const n = coerceNumber(val);\n  if (n === null) return fallback;\n  if (min !== null && n < min) return fallback;\n  if (max !== null && n > max) return fallback;\n  return n;\n}\n\nfunction clampToIQR(val, iqrStats, fallback) {\n  if (isNullish(val)) return fallback;\n  const n = coerceNumber(val);\n  if (n === null) return fallback;\n  if (iqrStats.lower !== null && n < iqrStats.lower) return iqrStats.q1;\n  if (iqrStats.upper !== null && n > iqrStats.upper) return iqrStats.q3;\n  return n;\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 8 — UNIT STANDARDIZATION\n// ════════════════════════════════════════════════════════════════\n\nfunction normalizeWeight(val) {\n  if (isNullish(val)) return null;\n  const s = cleanText(String(val)).toLowerCase();\n  const numMatch = s.match(/([\\d.]+)/);\n  if (!numMatch) return null;\n  const num = parseFloat(numMatch[1]);\n  if (s.includes('lb') || s.includes('pound')) return parseFloat((num * 0.453592).toFixed(2));\n  if (s.includes('g') && !s.includes('kg')) return parseFloat((num / 1000).toFixed(4));\n  if (s.includes('oz')) return parseFloat((num * 0.0283495).toFixed(4));\n  return num;\n}\n\nfunction normalizeDistance(val) {\n  if (isNullish(val)) return null;\n  const s = cleanText(String(val)).toLowerCase();\n  const numMatch = s.match(/([\\d.]+)/);\n  if (!numMatch) return null;\n  const num = parseFloat(numMatch[1]);\n  if (s.includes('mile') || s.includes('mi')) return parseFloat((num * 1.60934).toFixed(2));\n  if (s.includes('m') && !s.includes('km')) return parseFloat((num / 1000).toFixed(4));\n  return num;\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 9 — COLUMN NAME STANDARDIZATION\n// ════════════════════════════════════════════════════════════════\n\nfunction standardizeColName(name) {\n  return name.trim()\n    .replace(/\\s+/g, '_')\n    .replace(/[^a-zA-Z0-9_]/g, '')\n    .replace(/^_+|_+$/g, '');\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 10 — DETECT COLUMN TYPES AUTOMATICALLY\n// ════════════════════════════════════════════════════════════════\n\nif (!allRows.length) return [];\n\nconst allKeys = Object.keys(allRows[0] || {});\n\nconst nonEmptyKeys = allKeys.filter(k =>\n  allRows.some(r => !isNullish(r[k]))\n);\n\nconst IRRELEVANT_PATTERNS = ['unnamed', 'tempid', 'rownumber', 'row_num', 'index', '_index', 'temp_', '__v', 'objectid'];\nconst usefulKeys = nonEmptyKeys.filter(k => {\n  const l = k.toLowerCase().replace(/\\s/g, '');\n  return !IRRELEVANT_PATTERNS.some(p => l.startsWith(p) || l === p);\n});\n\nconst numericKeys = usefulKeys.filter(k => {\n  const vals = allRows.map(r => r[k]).filter(v => !isNullish(v));\n  if (!vals.length) return false;\n  const numeric = vals.filter(v => coerceNumber(v) !== null);\n  return numeric.length > vals.length * 0.7;\n});\n\nconst dateKeys = usefulKeys.filter(k => {\n  const l = k.toLowerCase();\n  return ['date','dob','birth','created','updated','start','end','joined','registered','timestamp','day','deadline','expir','dispatch','delivery','order'].some(p => l.includes(p)) && !l.includes('time');\n});\n\nconst timeKeys = usefulKeys.filter(k => {\n  const l = k.toLowerCase();\n  return (l.includes('time') && !l.includes('date')) || l.includes('_at') || l.includes('hour') || l.includes('clock');\n});\n\nconst emailKeys = usefulKeys.filter(k => ['email','mail','e_mail','e-mail'].some(p => k.toLowerCase().includes(p)));\nconst phoneKeys = usefulKeys.filter(k => ['phone','mobile','contact','tel','cell','fax'].some(p => k.toLowerCase().includes(p)));\nconst genderKeys = usefulKeys.filter(k => ['gender','sex'].some(p => k.toLowerCase().includes(p)));\nconst cityKeys = usefulKeys.filter(k => ['city','town','location','municipality','district','region','area'].some(p => k.toLowerCase().includes(p)));\nconst severityKeys = usefulKeys.filter(k => ['severity','priority','urgency','level','criticality'].some(p => k.toLowerCase().includes(p)));\nconst weightKeys = usefulKeys.filter(k => ['weight','mass'].some(p => k.toLowerCase().includes(p)));\nconst distanceKeys = usefulKeys.filter(k => ['distance','length','range','travel'].some(p => k.toLowerCase().includes(p)));\nconst booleanKeys = usefulKeys.filter(k => {\n  const l = k.toLowerCase();\n  return ['active','status','flag','enabled','subscribed','verified','approved','is_','has_'].some(p => l.includes(p));\n});\n\nconst colStats = {};\nnumericKeys.forEach(k => {\n  const vals = allRows.map(r => r[k]);\n  colStats[k] = {\n    mean: calcMean(vals),\n    median: calcMedian(vals),\n    mode: calcMode(vals),\n    iqr: calcIQR(vals)\n  };\n});\n\nconst catStats = {};\nusefulKeys.filter(k => !numericKeys.includes(k)).forEach(k => {\n  catStats[k] = { mode: calcMode(allRows.map(r => r[k])) };\n});\n\nconst colNameMap = {};\nusefulKeys.forEach(k => { colNameMap[k] = standardizeColName(k); });\n\n// ════════════════════════════════════════════════════════════════\n// STEP 11 — DEDUPLICATION\n// ════════════════════════════════════════════════════════════════\n\n// BUG FIXED HERE: changed isNullish(r[k]) → isNullish(row[k])\nfunction rowFingerprint(row) {\n  return usefulKeys.map(k => cleanText(String(isNullish(row[k]) ? '' : row[k]))).join('||');\n}\n\nconst seenIds = new Set();\nconst seenPrints = new Set();\n\n// ════════════════════════════════════════════════════════════════\n// STEP 12 — DATA CONSISTENCY CHECKS\n// ════════════════════════════════════════════════════════════════\n\nfunction checkDateOrder(row, cleanedRow) {\n  const orderKey = Object.keys(cleanedRow).find(k => k.toLowerCase().includes('order') && k.toLowerCase().includes('date'));\n  const deliveryKey = Object.keys(cleanedRow).find(k => (k.toLowerCase().includes('delivery') || k.toLowerCase().includes('deliver')) && k.toLowerCase().includes('date'));\n  if (orderKey && deliveryKey && cleanedRow[orderKey] && cleanedRow[deliveryKey]) {\n    if (new Date(cleanedRow[orderKey]) > new Date(cleanedRow[deliveryKey])) {\n      cleanedRow['Data_Issue'] = (cleanedRow['Data_Issue'] || '') + 'OrderDate>DeliveryDate;';\n    }\n  }\n  const startKey = Object.keys(cleanedRow).find(k => k.toLowerCase().includes('start'));\n  const endKey = Object.keys(cleanedRow).find(k => k.toLowerCase().includes('end'));\n  if (startKey && endKey && cleanedRow[startKey] && cleanedRow[endKey]) {\n    if (new Date(cleanedRow[startKey]) > new Date(cleanedRow[endKey])) {\n      cleanedRow['Data_Issue'] = (cleanedRow['Data_Issue'] || '') + 'StartDate>EndDate;';\n    }\n  }\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 13 — CATEGORY GROUPING (Top-N + Others)\n// ════════════════════════════════════════════════════════════════\n\nfunction buildTopNMap(keys, topN = 20) {\n  const maps = {};\n  for (const k of keys) {\n    if (numericKeys.includes(k) || dateKeys.includes(k) || timeKeys.includes(k)) continue;\n    const freq = {};\n    allRows.forEach(r => {\n      const v = cleanText(String(isNullish(r[k]) ? '' : r[k])).toLowerCase();\n      if (v) freq[v] = (freq[v] || 0) + 1;\n    });\n    const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]);\n    if (sorted.length > topN) {\n      const topSet = new Set(sorted.slice(0, topN).map(e => e[0]));\n      maps[k] = topSet;\n    }\n  }\n  return maps;\n}\n\nconst topNMaps = buildTopNMap(usefulKeys, 20);\n\n// ════════════════════════════════════════════════════════════════\n// STEP 14 — CATEGORY ENCODING\n// ════════════════════════════════════════════════════════════════\n\nfunction encodeGender(val) {\n  if (val === 'Male') return 1;\n  if (val === 'Female') return 0;\n  return null;\n}\n\nfunction encodeBoolean(val) {\n  if (val === 'Yes') return 1;\n  if (val === 'No') return 0;\n  return null;\n}\n\n// ════════════════════════════════════════════════════════════════\n// MAIN CLEANING LOOP\n// ════════════════════════════════════════════════════════════════\n\nconst cleaned = [];\n\nfor (const row of allRows) {\n\n  if (!usefulKeys.some(k => !isNullish(row[k]))) continue;\n\n  const fp = rowFingerprint(row);\n  if (seenPrints.has(fp)) continue;\n  seenPrints.add(fp);\n\n  const idKey = usefulKeys[0];\n  const idVal = cleanText(String(isNullish(row[idKey]) ? '' : row[idKey]));\n  if (idVal && seenIds.has(idVal)) continue;\n  if (idVal) seenIds.add(idVal);\n\n  const cr = {};\n\n  for (const origKey of usefulKeys) {\n    const newKey = colNameMap[origKey];\n    const val = row[origKey];\n\n    if (timeKeys.includes(origKey)) {\n      cr[newKey] = fixTime(val) || '';\n    }\n    else if (dateKeys.includes(origKey)) {\n      cr[newKey] = fixDate(val) || '';\n    }\n    else if (emailKeys.includes(origKey)) {\n      cr[newKey] = fixEmail(val);\n    }\n    else if (phoneKeys.includes(origKey)) {\n      cr[newKey] = fixPhone(val);\n    }\n    else if (genderKeys.includes(origKey)) {\n      const g = fixGender(val);\n      cr[newKey] = g;\n      cr[newKey + '_Encoded'] = encodeGender(g);\n    }\n    else if (cityKeys.includes(origKey)) {\n      cr[newKey] = fixCity(val);\n    }\n    else if (severityKeys.includes(origKey)) {\n      cr[newKey] = fixSeverity(val);\n    }\n    else if (booleanKeys.includes(origKey)) {\n      const b = fixBoolean(val);\n      cr[newKey] = b;\n      cr[newKey + '_Encoded'] = encodeBoolean(b);\n    }\n    else if (weightKeys.includes(origKey)) {\n      const w = normalizeWeight(val);\n      cr[newKey] = w !== null ? w : (isNullish(val) ? colStats[origKey]?.median ?? '' : cleanText(String(val)));\n      if (w !== null) cr[newKey + '_Unit'] = 'kg';\n    }\n    else if (distanceKeys.includes(origKey)) {\n      const d = normalizeDistance(val);\n      cr[newKey] = d !== null ? d : (isNullish(val) ? colStats[origKey]?.median ?? '' : cleanText(String(val)));\n      if (d !== null) cr[newKey + '_Unit'] = 'km';\n    }\n    else if (numericKeys.includes(origKey)) {\n      const k = origKey.toLowerCase();\n      const stats = colStats[origKey];\n      const iqr = stats.iqr;\n      let cleaned_val;\n\n      if (k.includes('age'))\n        cleaned_val = fixNumber(val, 0, 120, stats.mean);\n      else if (k.includes('year'))\n        cleaned_val = fixNumber(val, 1900, 2100, stats.median);\n      else if (k.includes('percent') || k.includes('rate') || k.includes('ratio') || k.includes('score'))\n        cleaned_val = fixNumber(val, 0, 100, stats.mean);\n      else if (k.includes('lat'))\n        cleaned_val = fixNumber(val, -90, 90, null);\n      else if (k.includes('lon') || k.includes('lng'))\n        cleaned_val = fixNumber(val, -180, 180, null);\n      else if (k.includes('price') || k.includes('cost') || k.includes('salary') || k.includes('revenue') || k.includes('income') || k.includes('amount') || k.includes('fee') || k.includes('wage'))\n        cleaned_val = fixNumber(val, 0, null, stats.median);\n      else if (k.includes('count') || k.includes('qty') || k.includes('quantity') || k.includes('casual'))\n        cleaned_val = fixNumber(val, 0, null, stats.median);\n      else\n        cleaned_val = clampToIQR(val, iqr, stats.median);\n\n      cr[newKey] = cleaned_val;\n    }\n    else {\n      if (isNullish(val)) {\n        const modeVal = catStats[origKey]?.mode;\n        cr[newKey] = modeVal ? toTitleCase(modeVal) : 'Unknown';\n      } else {\n        const s = cleanText(String(val));\n        if (topNMaps[origKey]) {\n          const lowerS = s.toLowerCase();\n          cr[newKey] = topNMaps[origKey].has(lowerS) ? toTitleCase(s) : 'Other';\n        } else {\n          cr[newKey] = toTitleCase(s);\n        }\n      }\n    }\n  }\n\n  checkDateOrder(row, cr);\n  cleaned.push(cr);\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 16 — DERIVED COLUMNS\n// ════════════════════════════════════════════════════════════════\n\nfor (const row of cleaned) {\n  const keys = Object.keys(row);\n\n  const priceKey = keys.find(k => k.toLowerCase().includes('price') || k.toLowerCase().includes('unit_price'));\n  const qtyKey = keys.find(k => k.toLowerCase().includes('qty') || k.toLowerCase().includes('quantity') || k.toLowerCase().includes('count'));\n  if (priceKey && qtyKey && row[priceKey] !== null && row[qtyKey] !== null) {\n    row['Derived_Revenue'] = parseFloat((Number(row[priceKey]) * Number(row[qtyKey])).toFixed(2));\n  }\n\n  const revenueKey = keys.find(k => k.toLowerCase().includes('revenue'));\n  const costKey = keys.find(k => k.toLowerCase().includes('cost'));\n  if (revenueKey && costKey && row[revenueKey] !== null && row[costKey] !== null) {\n    row['Derived_Profit'] = parseFloat((Number(row[revenueKey]) - Number(row[costKey])).toFixed(2));\n  }\n\n  const ageKey = keys.find(k => k.toLowerCase() === 'age' || k.toLowerCase() === 'age_years');\n  if (ageKey && row[ageKey] !== null) {\n    const age = Number(row[ageKey]);\n    if (age < 18) row['Age_Group'] = 'Under 18';\n    else if (age <= 25) row['Age_Group'] = '18-25';\n    else if (age <= 35) row['Age_Group'] = '26-35';\n    else if (age <= 50) row['Age_Group'] = '36-50';\n    else if (age <= 65) row['Age_Group'] = '51-65';\n    else row['Age_Group'] = '65+';\n  }\n}\n\n// ════════════════════════════════════════════════════════════════\n// STEP 17 — SORT\n// ════════════════════════════════════════════════════════════════\n\nconst sortKey = dateKeys.length > 0\n  ? colNameMap[dateKeys[0]]\n  : colNameMap[usefulKeys[0]];\n\ncleaned.sort((a, b) => String(a[sortKey] || '').localeCompare(String(b[sortKey] || '')));\n\n// ════════════════════════════════════════════════════════════════\n// OUTPUT\n// ════════════════════════════════════════════════════════════════\n\nreturn cleaned.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        96
+      ],
+      "id": "9e5da297-10f8-47a6-b139-78dd9d7aeb3e",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "name": "dashboard.html",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1sX5ORLrgYSzgS6lyJ18il0Hqs7_RxNNb",
+          "mode": "list",
+          "cachedResultName": "cleanDashboards",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1sX5ORLrgYSzgS6lyJ18il0Hqs7_RxNNb"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3344,
+        144
+      ],
+      "id": "488c042f-d048-4d15-944a-216fa66b2aec",
+      "name": "Upload file1",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "tU1pt74iQARvCI54",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// ════════════════════════════════════════════════════════════════\n// DASHBOARD GENERATOR\n// PASTE THIS into a NEW Code node placed between\n// \"Code in JavaScript2\"  and  \"Upload file1\"\n// ════════════════════════════════════════════════════════════════\n\nconst allRows = $input.all().map(item => item.json);\n\n// ── Safety check ─────────────────────────────────────────────────\nif (!allRows || allRows.length === 0) {\n  const errHtml = `<!DOCTYPE html><html><body style=\"background:#0f172a;color:#f87171;font-family:sans-serif;padding:40px\">\n  <h2>⚠️ No data received</h2>\n  <p>The Dashboard Generator received 0 rows. Check that Code in JavaScript2 is connected to this node.</p>\n  </body></html>`;\n  return [{ json: { fileName: 'dashboard.html' }, binary: { data: { data: Buffer.from(errHtml).toString('base64'), mimeType: 'text/html', fileName: 'dashboard.html' } } }];\n}\n\n// ── Read actual column names from the first row ───────────────────\nconst firstRow   = allRows[0];\nconst actualKeys = Object.keys(firstRow);\n\n// ── Map columns by matching known names (case-insensitive) ────────\nfunction findCol(keys, ...patterns) {\n  return keys.find(k => patterns.some(p => k.toLowerCase().includes(p.toLowerCase()))) || null;\n}\n\nconst COL = {\n  id:        findCol(actualKeys, 'accident_id', 'id'),\n  date:      findCol(actualKeys, 'date'),\n  time:      findCol(actualKeys, 'time'),\n  city:      findCol(actualKeys, 'city'),\n  severity:  findCol(actualKeys, 'severity'),\n  casualties:findCol(actualKeys, 'casualties', 'casualt'),\n  weather:   findCol(actualKeys, 'weather'),\n  road:      findCol(actualKeys, 'road_condition', 'road'),\n  vehicle:   findCol(actualKeys, 'vehicle_type', 'vehicle'),\n};\n\n// Table columns: all actual keys except encoded/unit cols\nconst TABLE_COLS = actualKeys.filter(k =>\n  !k.toLowerCase().includes('encoded') &&\n  !k.toLowerCase().includes('_unit') &&\n  !k.toLowerCase().includes('data_issue')\n).slice(0, 9);\n\n// ── Helpers ───────────────────────────────────────────────────────\nfunction getFreq(rows, col, topN) {\n  if (!col) return [];\n  const f = {};\n  rows.forEach(r => {\n    const v = String(r[col] ?? '').trim();\n    if (v && v !== 'Unknown' && v !== '' && v !== 'null') f[v] = (f[v] || 0) + 1;\n  });\n  return Object.entries(f).sort((a, b) => b[1] - a[1]).slice(0, topN || 999);\n}\n\nfunction uniqueVals(col) {\n  if (!col) return [];\n  return [...new Set(allRows.map(r => String(r[col] ?? '').trim())\n    .filter(v => v && v !== 'Unknown' && v !== '' && v !== 'null'))].sort();\n}\n\n// ── Build filter option HTML ──────────────────────────────────────\nfunction makeOpts(col) {\n  return uniqueVals(col).map(v => `<option value=\"${v}\">${v}</option>`).join('');\n}\n\nconst cityOpts    = COL.city     ? makeOpts(COL.city)     : '';\nconst sevOpts     = COL.severity ? makeOpts(COL.severity) : '';\nconst weatherOpts = COL.weather  ? makeOpts(COL.weather)  : '';\nconst vehicleOpts = COL.vehicle  ? makeOpts(COL.vehicle)  : '';\nconst roadOpts    = COL.road     ? makeOpts(COL.road)     : '';\n\n// ── Embed data ────────────────────────────────────────────────────\nconst EMBEDDED_DATA      = JSON.stringify(allRows);\nconst EMBEDDED_COLS      = JSON.stringify(COL);\nconst EMBEDDED_TBLCOLS   = JSON.stringify(TABLE_COLS);\nconst TOTAL              = allRows.length;\nconst NOW                = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });\n\n// ════════════════════════════════════════════════════════════════\n// HTML\n// ════════════════════════════════════════════════════════════════\nconst html = `<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Accident Dashboard</title>\n<script src=\"https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js\"><\\/script>\n<style>\n:root{--bg:#0f172a;--sf:#1e293b;--br:#334155;--tx:#e2e8f0;--mu:#64748b;--ac:#6366f1;}\n*{margin:0;padding:0;box-sizing:border-box;}\nbody{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;}\n\n.header{background:linear-gradient(135deg,#1e1b4b,#1e293b);padding:20px 32px;\n  border-bottom:1px solid var(--br);display:flex;justify-content:space-between;\n  align-items:center;flex-wrap:wrap;gap:10px;}\n.header h1{font-size:1.4rem;font-weight:700;color:#a5b4fc;}\n.header p{font-size:0.74rem;color:var(--mu);margin-top:3px;}\n.badge{background:#312e81;color:#a5b4fc;padding:5px 14px;border-radius:20px;font-size:0.72rem;}\n\n.fbar{background:#16213a;border-bottom:1px solid var(--br);\n  padding:12px 32px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;}\n.fg{display:flex;flex-direction:column;gap:4px;}\n.fg label{font-size:0.67rem;font-weight:600;text-transform:uppercase;\n  letter-spacing:.06em;color:var(--mu);}\n.fg select{background:var(--sf);border:1px solid var(--br);color:var(--tx);\n  padding:7px 28px 7px 10px;border-radius:8px;font-size:0.81rem;\n  cursor:pointer;outline:none;transition:border-color .2s;min-width:130px;\n  appearance:none;\n  background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E\");\n  background-repeat:no-repeat;background-position:right 9px center;}\n.fg select:hover,.fg select:focus{border-color:var(--ac);}\n.fg select option{background:#1e293b;}\n.rbtn{background:transparent;border:1px solid var(--br);color:var(--mu);\n  padding:7px 14px;border-radius:8px;font-size:0.78rem;cursor:pointer;\n  transition:all .2s;align-self:flex-end;}\n.rbtn:hover{border-color:var(--ac);color:var(--ac);}\n.fbadge{align-self:flex-end;font-size:0.72rem;color:var(--ac);\n  background:rgba(99,102,241,.1);padding:5px 12px;border-radius:20px;\n  border:1px solid rgba(99,102,241,.25);display:none;}\n.fbadge.on{display:block;}\n\n.page{max-width:1400px;margin:0 auto;padding:24px;}\n.sec{font-size:0.69rem;font-weight:600;text-transform:uppercase;\n  letter-spacing:.08em;color:var(--mu);margin:24px 0 12px 2px;}\n\n/* KPI */\n.kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;}\n.kcard{background:var(--sf);border:1px solid var(--br);border-radius:14px;\n  padding:18px 16px;border-top:3px solid var(--ac);transition:transform .2s;}\n.kcard:nth-child(2){border-top-color:#8b5cf6;}\n.kcard:nth-child(3){border-top-color:#f87171;}\n.kcard:nth-child(4){border-top-color:#fbbf24;}\n.kcard:nth-child(5){border-top-color:#10b981;}\n.kcard:hover{transform:translateY(-3px);}\n.ki{font-size:1.4rem;margin-bottom:8px;}\n.kv{font-size:1.45rem;font-weight:700;color:#a5b4fc;}\n.kl{font-size:0.76rem;font-weight:600;margin-top:4px;}\n.ks{font-size:0.69rem;color:var(--mu);margin-top:2px;}\n\n/* Timeline */\n.tlcard{background:var(--sf);border:1px solid var(--br);border-radius:14px;padding:20px 22px;}\n.tlcard canvas{height:190px!important;}\n\n/* Charts */\n.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;}\n.ccard{background:var(--sf);border:1px solid var(--br);border-radius:14px;padding:18px;}\n.ctitle{font-size:0.71rem;font-weight:600;text-transform:uppercase;\n  letter-spacing:.06em;color:var(--mu);margin-bottom:14px;}\n.ccard canvas{max-height:240px;}\n\n/* Table */\n.twrap{background:var(--sf);border:1px solid var(--br);border-radius:14px;\n  padding:20px;overflow-x:auto;}\n.tmeta{font-size:0.73rem;color:var(--mu);margin-bottom:12px;}\ntable{width:100%;border-collapse:collapse;font-size:0.79rem;}\nth{background:#0f172a;color:var(--ac);font-size:0.67rem;font-weight:700;\n   text-transform:uppercase;letter-spacing:.05em;padding:10px 11px;\n   text-align:left;white-space:nowrap;}\ntd{padding:8px 11px;border-top:1px solid var(--br);color:#cbd5e1;}\ntr:hover td{background:#263048;}\n.tf {background:rgba(248,113,113,.14);color:#f87171;padding:2px 7px;border-radius:4px;font-weight:600;font-size:0.73rem;}\n.ts {background:rgba(251,191,36,.11);color:#fbbf24;padding:2px 7px;border-radius:4px;font-weight:600;font-size:0.73rem;}\n.tsl{background:rgba(99,102,241,.12);color:#a5b4fc;padding:2px 7px;border-radius:4px;font-weight:600;font-size:0.73rem;}\n.nodata{text-align:center;padding:40px;color:var(--mu);}\n\nfooter{text-align:center;padding:18px;font-size:0.69rem;color:#334155;}\n@media(max-width:768px){\n  .header,.fbar{padding:14px 16px;}\n  .cgrid{grid-template-columns:1fr;}\n  .kgrid{grid-template-columns:repeat(2,1fr);}\n}\n</style>\n</head>\n<body>\n\n<div class=\"header\">\n  <div>\n    <h1>🚦 Accident Data Dashboard</h1>\n    <p id=\"hmeta\">${TOTAL.toLocaleString()} records · Generated ${NOW}</p>\n  </div>\n  <div class=\"badge\">n8n Auto-Pipeline</div>\n</div>\n\n<div class=\"fbar\">\n  <div class=\"fg\"><label>City</label>\n    <select id=\"fCity\" onchange=\"go()\"><option value=\"\">All Cities</option>${cityOpts}</select></div>\n  <div class=\"fg\"><label>Severity</label>\n    <select id=\"fSeverity\" onchange=\"go()\"><option value=\"\">All Severities</option>${sevOpts}</select></div>\n  <div class=\"fg\"><label>Weather</label>\n    <select id=\"fWeather\" onchange=\"go()\"><option value=\"\">All Weather</option>${weatherOpts}</select></div>\n  <div class=\"fg\"><label>Vehicle Type</label>\n    <select id=\"fVehicle_Type\" onchange=\"go()\"><option value=\"\">All Vehicles</option>${vehicleOpts}</select></div>\n  <div class=\"fg\"><label>Road Condition</label>\n    <select id=\"fRoad_Condition\" onchange=\"go()\"><option value=\"\">All Conditions</option>${roadOpts}</select></div>\n  <button class=\"rbtn\" onclick=\"reset()\">↺ Reset</button>\n  <div class=\"fbadge\" id=\"fbadge\"></div>\n</div>\n\n<div class=\"page\">\n  <div class=\"sec\">Key Metrics</div>\n  <div class=\"kgrid\" id=\"kgrid\"></div>\n\n  <div class=\"sec\">Monthly Trend</div>\n  <div class=\"tlcard\"><div class=\"ctitle\">Accidents per Month</div>\n    <canvas id=\"tlc\"></canvas></div>\n\n  <div class=\"sec\">Breakdowns</div>\n  <div class=\"cgrid\">\n    <div class=\"ccard\"><div class=\"ctitle\">By Severity</div><canvas id=\"cSev\"></canvas></div>\n    <div class=\"ccard\"><div class=\"ctitle\">By City</div><canvas id=\"cCity\"></canvas></div>\n    <div class=\"ccard\"><div class=\"ctitle\">By Vehicle Type</div><canvas id=\"cVeh\"></canvas></div>\n    <div class=\"ccard\"><div class=\"ctitle\">By Weather</div><canvas id=\"cWea\"></canvas></div>\n    <div class=\"ccard\"><div class=\"ctitle\">By Road Condition</div><canvas id=\"cRoad\"></canvas></div>\n    <div class=\"ccard\"><div class=\"ctitle\">Casualties (1–4)</div><canvas id=\"cCas\"></canvas></div>\n  </div>\n\n  <div class=\"sec\">Accident Records</div>\n  <div class=\"twrap\">\n    <div class=\"tmeta\" id=\"tmeta\"></div>\n    <div id=\"tbox\"></div>\n  </div>\n</div>\n\n<footer>Accident Dashboard · Auto-generated by n8n Data Cleaning Pipeline</footer>\n\n<script>\n// ── Embedded data (injected at build time) ────────────────────────\nconst D    = ${EMBEDDED_DATA};\nconst COL  = ${EMBEDDED_COLS};\nconst TCOLS= ${EMBEDDED_TBLCOLS};\n\n// ── Chart instance registry ───────────────────────────────────────\nconst CI = {};\nlet TL = null;\n\n// ── Colour maps ───────────────────────────────────────────────────\nconst SEV_C  = {Fatal:'#f87171',Serious:'#fbbf24',Slight:'#6366f1',Unknown:'#475569'};\nconst WEA_C  = {Raining:'#60a5fa',Snowing:'#93c5fd',Foggy:'#94a3b8','High Winds':'#f97316',Fine:'#34d399'};\nconst ROAD_C = {Dry:'#34d399',Wet:'#60a5fa',Icy:'#93c5fd',Flood:'#f87171'};\nconst BLUE   = ['#6366f1','#818cf8','#a5b4fc','#c7d2fe','#8b5cf6',\n                '#a78bfa','#7c83f5','#9ba2f8','#bac0fb','#c4b5fd'];\n\n// ── Helpers ───────────────────────────────────────────────────────\nfunction freq(rows, col, n) {\n  if (!col) return [];\n  const f = {};\n  rows.forEach(r => {\n    const v = String(r[col] ?? '').trim();\n    if (v && v !== 'Unknown' && v !== '' && v !== 'null') f[v] = (f[v]||0)+1;\n  });\n  return Object.entries(f).sort((a,b)=>b[1]-a[1]).slice(0,n||999);\n}\n\nfunction pct(v, t) { return t ? ((v/t)*100).toFixed(1) : '0.0'; }\n\n// ── Filter ────────────────────────────────────────────────────────\nfunction getFilters() {\n  const cols = ['City','Severity','Weather','Vehicle_Type','Road_Condition'];\n  const f = {};\n  cols.forEach(c => {\n    const el = document.getElementById('f'+c);\n    if (el && el.value) f[COL[c.toLowerCase().replace('_type','').replace('_condition','')] || c] = el.value;\n  });\n  return f;\n}\n\n// Simpler direct filter using element IDs mapped to actual col names\nfunction getActiveFilters() {\n  const map = [\n    { id:'fCity',           col: COL.city },\n    { id:'fSeverity',       col: COL.severity },\n    { id:'fWeather',        col: COL.weather },\n    { id:'fVehicle_Type',   col: COL.vehicle },\n    { id:'fRoad_Condition', col: COL.road },\n  ];\n  const active = {};\n  map.forEach(({id, col}) => {\n    if (!col) return;\n    const el = document.getElementById(id);\n    if (el && el.value) active[col] = el.value;\n  });\n  return active;\n}\n\nfunction filterRows(filters) {\n  return D.filter(r =>\n    Object.entries(filters).every(([c,v]) => String(r[c]??'').trim() === v)\n  );\n}\n\n// ── KPIs ──────────────────────────────────────────────────────────\nfunction renderKPIs(rows) {\n  const n = rows.length;\n  const cas = rows.map(r=>Number(r[COL.casualties])||0).reduce((a,b)=>a+b,0);\n  const fatal = rows.filter(r=>String(r[COL.severity]??'').trim()==='Fatal').length;\n  const topC = freq(rows, COL.city, 1)[0];\n  const topV = freq(rows, COL.vehicle, 1)[0];\n\n  const kpis = [\n    {i:'📋', v:n.toLocaleString(),              l:'Total Accidents',   s:'filtered records'},\n    {i:'💀', v:fatal.toLocaleString(),           l:'Fatal Accidents',   s:pct(fatal,n)+'% of total'},\n    {i:'🚨', v:cas.toLocaleString(),             l:'Total Casualties',  s:n?(cas/n).toFixed(2)+' avg':'—'},\n    {i:'🏙️',v:topC?topC[0]:'—',               l:'Highest Risk City', s:topC?topC[1]+' accidents':''},\n    {i:'🚗', v:topV?topV[0]:'—',               l:'Top Vehicle',       s:topV?topV[1]+' accidents':''},\n  ];\n  document.getElementById('kgrid').innerHTML = kpis.map(k=>\n    \\`<div class=\"kcard\"><div class=\"ki\">\\${k.i}</div>\n    <div class=\"kv\">\\${k.v}</div><div class=\"kl\">\\${k.l}</div>\n    <div class=\"ks\">\\${k.s}</div></div>\\`).join('');\n}\n\n// ── Timeline ──────────────────────────────────────────────────────\nfunction renderTimeline(rows) {\n  if (!COL.date) return;\n  const bm = {};\n  rows.forEach(r => {\n    const raw = String(r[COL.date]??'').trim();\n    const m = raw.match(/^(\\\\d{2})-(\\\\d{2})-(\\\\d{4})$/);\n    if (m) { const k=m[2]+'/'+m[3]; bm[k]=(bm[k]||0)+1; }\n    else if (raw.match(/^\\\\d{4}-\\\\d{2}-\\\\d{2}$/)) {\n      const [y,mo]=raw.split('-'); const k=mo+'/'+y; bm[k]=(bm[k]||0)+1;\n    }\n  });\n  const sorted = Object.entries(bm).sort((a,b)=>{\n    const [am,ay]=a[0].split('/'), [bm2,by_]=b[0].split('/');\n    return (+ay - +by_)||( +am - +bm2);\n  });\n  if (TL) TL.destroy();\n  TL = new Chart(document.getElementById('tlc'),{\n    type:'line',\n    data:{labels:sorted.map(([k])=>k),datasets:[{\n      label:'Accidents',data:sorted.map(([,v])=>v),\n      borderColor:'#6366f1',backgroundColor:'rgba(99,102,241,0.07)',\n      fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#6366f1',borderWidth:2.5\n    }]},\n    options:{responsive:true,maintainAspectRatio:false,\n      plugins:{legend:{display:false},tooltip:{mode:'index'}},\n      scales:{\n        x:{ticks:{color:'#94a3b8',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'}},\n        y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}\n      }\n    }\n  });\n}\n\n// ── Doughnut ──────────────────────────────────────────────────────\nfunction doughnut(id, rows, col, cmap) {\n  const data = freq(rows, col, 8);\n  if (!data.length) { if(CI[id]) CI[id].destroy(); return; }\n  const tot  = data.reduce((s,[,v])=>s+v,0);\n  const pcts = data.map(([,v])=>pct(v,tot));\n  const clrs = cmap ? data.map(([k])=>cmap[k]||'#6366f1')\n                    : BLUE.slice(0,data.length);\n  if (CI[id]) CI[id].destroy();\n  CI[id] = new Chart(document.getElementById(id),{\n    type:'doughnut',\n    data:{labels:data.map(([k])=>k),datasets:[{\n      data:data.map(([,v])=>v),backgroundColor:clrs,borderWidth:0,hoverOffset:6}]},\n    options:{responsive:true,cutout:'60%',\n      plugins:{\n        legend:{position:'right',labels:{color:'#94a3b8',padding:11,font:{size:11},boxWidth:11}},\n        tooltip:{callbacks:{label:ctx=>\\` \\${ctx.label}: \\${ctx.raw} (\\${pcts[ctx.dataIndex]}%)\\`}}\n      }\n    }\n  });\n}\n\n// ── Horizontal bar ────────────────────────────────────────────────\nfunction hbar(id, rows, col, n) {\n  const data = freq(rows, col, n||10);\n  if (!data.length) { if(CI[id]) CI[id].destroy(); return; }\n  const tot  = data.reduce((s,[,v])=>s+v,0);\n  const pcts = data.map(([,v])=>pct(v,tot));\n  if (CI[id]) CI[id].destroy();\n  CI[id] = new Chart(document.getElementById(id),{\n    type:'bar',\n    data:{labels:data.map(([k])=>k),datasets:[{\n      label:'Accidents',data:data.map(([,v])=>v),\n      backgroundColor:'#6366f1',borderRadius:5,borderWidth:0,borderSkipped:false}]},\n    options:{responsive:true,indexAxis:'y',\n      plugins:{legend:{display:false},\n        tooltip:{callbacks:{label:ctx=>\\` \\${ctx.raw} (\\${pcts[ctx.dataIndex]}%)\\`}}},\n      scales:{\n        x:{ticks:{color:'#94a3b8',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true},\n        y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}}\n      }\n    }\n  });\n}\n\n// ── Casualties bar (fixed 1-4 axis) ───────────────────────────────\nfunction casChart(rows) {\n  const c={1:0,2:0,3:0,4:0};\n  rows.forEach(r=>{const v=Number(r[COL.casualties]);if(v>=1&&v<=4)c[v]++;});\n  const tot=Object.values(c).reduce((a,b)=>a+b,0);\n  if (CI.cCas) CI.cCas.destroy();\n  CI.cCas = new Chart(document.getElementById('cCas'),{\n    type:'bar',\n    data:{labels:['1 Casualty','2 Casualties','3 Casualties','4 Casualties'],\n      datasets:[{label:'Accidents',data:[c[1],c[2],c[3],c[4]],\n        backgroundColor:['#a5b4fc','#818cf8','#6366f1','#4f46e5'],borderRadius:5,borderWidth:0}]},\n    options:{responsive:true,\n      plugins:{legend:{display:false},\n        tooltip:{callbacks:{label:ctx=>\\` \\${ctx.raw} accidents (\\${tot?((ctx.raw/tot)*100).toFixed(1):0}%)\\`}}},\n      scales:{\n        x:{ticks:{color:'#94a3b8',font:{size:11}},grid:{display:false}},\n        y:{ticks:{color:'#94a3b8',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}\n      }\n    }\n  });\n}\n\n// ── Table ─────────────────────────────────────────────────────────\nfunction renderTable(rows) {\n  const show = rows.slice(0,50);\n  document.getElementById('tmeta').textContent =\n    'Showing '+show.length.toLocaleString()+' of '+rows.length.toLocaleString()+' records (max 50 displayed)';\n  if (!show.length) {\n    document.getElementById('tbox').innerHTML='<div class=\"nodata\">No records match the selected filters.</div>';\n    return;\n  }\n  const hdr = TCOLS.map(c=>'<th>'+c.replace(/_/g,' ')+'</th>').join('');\n  const bdy = show.map(r=>'<tr>'+TCOLS.map(c=>{\n    const v=String(r[c]??'');\n    if(c===COL.severity){\n      if(v==='Fatal')   return '<td><span class=\"tf\">Fatal</span></td>';\n      if(v==='Serious') return '<td><span class=\"ts\">Serious</span></td>';\n      if(v==='Slight')  return '<td><span class=\"tsl\">Slight</span></td>';\n    }\n    return '<td>'+v+'</td>';\n  }).join('')+'</tr>').join('');\n  document.getElementById('tbox').innerHTML=\n    '<table><thead><tr>'+hdr+'</tr></thead><tbody>'+bdy+'</tbody></table>';\n}\n\n// ── Filter badge ──────────────────────────────────────────────────\nfunction updateBadge(filters, n) {\n  const el=document.getElementById('fbadge');\n  const vals=Object.values(filters);\n  if(!vals.length){el.classList.remove('on');return;}\n  el.textContent='🔍 '+vals.join(' · ')+'  —  '+n.toLocaleString()+' records';\n  el.classList.add('on');\n}\n\n// ── Main ──────────────────────────────────────────────────────────\nfunction go() {\n  const filters = getActiveFilters();\n  const rows    = filterRows(filters);\n\n  renderKPIs(rows);\n  renderTimeline(rows);\n  doughnut('cSev',  rows, COL.severity, SEV_C);\n  hbar    ('cCity', rows, COL.city,     10);\n  doughnut('cVeh',  rows, COL.vehicle,  null);\n  doughnut('cWea',  rows, COL.weather,  WEA_C);\n  doughnut('cRoad', rows, COL.road,     ROAD_C);\n  casChart(rows);\n  renderTable(rows);\n  updateBadge(filters, rows.length);\n}\n\nfunction reset() {\n  ['fCity','fSeverity','fWeather','fVehicle_Type','fRoad_Condition']\n    .forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });\n  go();\n}\n\nwindow.addEventListener('load', go);\n<\\/script>\n</body>\n</html>`;\n\nconst base64 = Buffer.from(html, 'utf8').toString('base64');\nreturn [{\n  json: { fileName: 'dashboard.html' },\n  binary: {\n    data: { data: base64, mimeType: 'text/html', fileName: 'dashboard.html' }\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        144
+      ],
+      "id": "fac5d915-f64a-49ce-97b9-300eba94656f",
+      "name": "Dashboard Generator"
+    },
+    {
+      "parameters": {
+        "jsCode": "const allRows = $input.all().map(item => item.json);\n\n// ════════════════════════════════════════════════\n// HELPER FUNCTIONS\n// ════════════════════════════════════════════════\n\nfunction cleanText(val) {\n  if (val === null || val === undefined) return '';\n  return String(val).trim();\n}\n\nfunction toTitleCase(val) {\n  const s = cleanText(val);\n  if (!s) return '';\n  return s.toLowerCase().replace(/\\b\\w/g, c => c.toUpperCase());\n}\n\n// ── Date: normalize to YYYY-MM-DD ──────────────\nfunction fixDate(val) {\n  const s = cleanText(val);\n  if (!s) return '';\n\n  // Already ISO with time: 2023-11-22T08:00:00.000Z\n  if (/^\\d{4}-\\d{2}-\\d{2}T/.test(s)) return s.split('T')[0];\n\n  // Already YYYY-MM-DD\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return s;\n\n  // MM/DD/YYYY or MM-DD-YYYY or MM.DD.YYYY\n  const mdy = s.match(/^(\\d{1,2})[\\/\\-\\.](\\d{1,2})[\\/\\-\\.](\\d{4})$/);\n  if (mdy) {\n    const [, mo, d, y] = mdy;\n    return `${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;\n  }\n\n  // MM/DD/YY\n  const mdyShort = s.match(/^(\\d{1,2})[\\/\\-\\.](\\d{1,2})[\\/\\-\\.](\\d{2})$/);\n  if (mdyShort) {\n    const [, mo, d, y] = mdyShort;\n    return `20${y}-${mo.padStart(2, '0')}-${d.padStart(2, '0')}`;\n  }\n\n  // DD-MM-YYYY (European)\n  const dmy = s.match(/^(\\d{2})[\\/\\-\\.](\\d{2})[\\/\\-\\.](\\d{4})$/);\n  if (dmy) {\n    const [, d, mo, y] = dmy;\n    return `${y}-${mo}-${d}`;\n  }\n\n  // Excel serial number (e.g. 44927)\n  if (/^\\d{4,5}$/.test(s)) {\n    const excelEpoch = new Date(1899, 11, 30);\n    const d = new Date(excelEpoch.getTime() + parseInt(s) * 86400000);\n    if (!isNaN(d)) return d.toISOString().split('T')[0];\n  }\n\n  return s; // return as-is if nothing matched\n}\n\n// ── Time: fix Excel ghost dates 1899-12-31T08:00:00 → 08:00 ──\nfunction fixTime(val) {\n  const s = cleanText(val);\n  if (!s) return '';\n  if (s.includes('1899-12-31T')) return s.split('T')[1].substring(0, 5);\n  if (s.includes('T')) return s.split('T')[1].substring(0, 5);\n  return s;\n}\n\n// ── Numeric: clamp outliers, replace invalid with mean/median ──\nfunction fixNumber(val, min, max, fallback) {\n  if (val === '' || val === null || val === undefined) return fallback;\n  const n = Number(val);\n  if (isNaN(n)) return fallback;\n  if (min !== null && n < min) return fallback;\n  if (max !== null && n > max) return fallback;\n  return n;\n}\n\nfunction calcMean(arr) {\n  const v = arr.filter(x => x !== null && x !== undefined && x !== '' && !isNaN(Number(x))).map(Number);\n  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;\n}\n\nfunction calcMedian(arr) {\n  const v = arr.filter(x => x !== null && x !== undefined && x !== '' && !isNaN(Number(x))).map(Number).sort((a, b) => a - b);\n  if (!v.length) return 0;\n  const mid = Math.floor(v.length / 2);\n  return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;\n}\n\n// ── Email validation & fix ─────────────────────\nfunction fixEmail(val) {\n  const s = cleanText(val).toLowerCase();\n  if (!s) return '';\n  // Remove spaces inside email\n  const noSpaces = s.replace(/\\s+/g, '');\n  // Common domain typos\n  const fixed = noSpaces\n    .replace(/@gmial\\./, '@gmail.')\n    .replace(/@gmai\\./, '@gmail.')\n    .replace(/@yahooo\\./, '@yahoo.')\n    .replace(/@yaho\\./, '@yahoo.')\n    .replace(/@hotmial\\./, '@hotmail.')\n    .replace(/@outlok\\./, '@outlook.');\n  return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fixed) ? fixed : '';\n}\n\n// ── Phone: digits only, validate length ────────\nfunction fixPhone(val) {\n  if (!val || cleanText(val) === '') return '';\n  const digits = String(val).replace(/\\D/g, '');\n  if (digits.length >= 7 && digits.length <= 15) return digits;\n  return '';\n}\n\n// ── Boolean / Status ───────────────────────────\nfunction fixBoolean(val) {\n  if (!val || cleanText(val) === '') return 'Unknown';\n  const v = cleanText(val).toLowerCase();\n  if (['yes', 'true', '1', 'y', 'active', 'enabled', 'on'].includes(v)) return 'Yes';\n  if (['no', 'false', '0', 'n', 'inactive', 'disabled', 'off'].includes(v)) return 'No';\n  return toTitleCase(val);\n}\n\n// ── Gender ─────────────────────────────────────\nfunction fixGender(val) {\n  if (!val || cleanText(val) === '') return 'Unknown';\n  const v = cleanText(val).toLowerCase();\n  if (['male', 'm', 'man', 'boy', 'mr'].includes(v)) return 'Male';\n  if (['female', 'f', 'woman', 'girl', 'mrs', 'ms', 'miss'].includes(v)) return 'Female';\n  return 'Unknown';\n}\n\n// ── Severity / Priority ────────────────────────\nfunction fixSeverity(val) {\n  if (!val || cleanText(val) === '') return 'Unknown';\n  const v = cleanText(val).toLowerCase();\n  const map = {\n    fatal: 'Fatal', critical: 'Fatal', severe: 'Fatal',\n    serious: 'Serious', major: 'Serious', high: 'Serious',\n    slight: 'Slight', minor: 'Slight', low: 'Slight', minimal: 'Slight',\n    moderate: 'Moderate', medium: 'Moderate'\n  };\n  return map[v] || toTitleCase(val);\n}\n\n// ── City spelling corrections ──────────────────\nfunction fixCity(val) {\n  if (!val || cleanText(val) === '') return 'Unknown';\n  const corrections = {\n    loondoon: 'London', loondon: 'London', londoon: 'London', londn: 'London', londno: 'London',\n    manchesterr: 'Manchester', mancheter: 'Manchester', mancester: 'Manchester', manchster: 'Manchester',\n    brystol: 'Bristol', bristal: 'Bristol', bristle: 'Bristol', bristoll: 'Bristol',\n    glasgoe: 'Glasgow', glasgo: 'Glasgow', glasow: 'Glasgow',\n    brmingham: 'Birmingham', birminham: 'Birmingham', birmingam: 'Birmingham', birmigham: 'Birmingham',\n    leedss: 'Leeds', ledes: 'Leeds',\n    liverpol: 'Liverpool', liverpoool: 'Liverpool', liverpoll: 'Liverpool', lverpool: 'Liverpool',\n    shefield: 'Sheffield', sheffeld: 'Sheffield', sheffiled: 'Sheffield',\n    nweyork: 'New York', newyork: 'New York', new_york: 'New York',\n    losangeles: 'Los Angeles', los_angeles: 'Los Angeles',\n    chigaco: 'Chicago', chicgo: 'Chicago',\n    sydeny: 'Sydney', sydny: 'Sydney',\n    melbourn: 'Melbourne', melbourm: 'Melbourne',\n    torotno: 'Toronto', tronto: 'Toronto',\n    monteral: 'Montreal', montreall: 'Montreal',\n  };\n  const lower = cleanText(val).toLowerCase().replace(/\\s+/g, '');\n  return corrections[lower] || toTitleCase(val);\n}\n\n// ── Generic text field: fix common misspellings and fix case ─\nfunction fixText(val) {\n  if (val === null || val === undefined) return 'Unknown';\n  const s = cleanText(String(val));\n  if (!s) return 'Unknown';\n  return toTitleCase(s);\n}\n\n// ── Standardize column names ───────────────────\nfunction standardizeColName(name) {\n  return name\n    .trim()\n    .replace(/\\s+/g, '_')\n    .replace(/[^a-zA-Z0-9_]/g, '')\n    .replace(/^_+|_+$/g, '');\n}\n\n// ════════════════════════════════════════════════\n// DETECT COLUMN TYPES\n// ════════════════════════════════════════════════\nconst allKeys = Object.keys(allRows[0] || {});\n\n// Remove columns that are entirely empty\nconst nonEmptyKeys = allKeys.filter(k =>\n  allRows.some(r => r[k] !== '' && r[k] !== null && r[k] !== undefined)\n);\n\nconst numericKeys = nonEmptyKeys.filter(k => {\n  const vals = allRows.map(r => r[k]).filter(v => v !== '' && v !== null && v !== undefined);\n  return vals.length > 0 && vals.filter(v => !isNaN(Number(v))).length > vals.length * 0.7;\n});\n\nconst dateKeys = nonEmptyKeys.filter(k => {\n  const l = k.toLowerCase();\n  return l.includes('date') || l.includes('dob') || l.includes('created') || l.includes('updated') || l.includes('birth') || l.includes('start') || l.includes('end') || l.includes('day');\n});\n\nconst timeKeys = nonEmptyKeys.filter(k => {\n  const l = k.toLowerCase();\n  return (l.includes('time') && !l.includes('date')) || l.includes('hour') || l.includes('clock');\n});\n\nconst emailKeys = nonEmptyKeys.filter(k => k.toLowerCase().includes('email') || k.toLowerCase().includes('mail'));\nconst phoneKeys = nonEmptyKeys.filter(k => ['phone', 'mobile', 'contact', 'tel', 'cell'].some(p => k.toLowerCase().includes(p)));\nconst genderKeys = nonEmptyKeys.filter(k => k.toLowerCase().includes('gender') || k.toLowerCase().includes('sex'));\nconst cityKeys = nonEmptyKeys.filter(k => ['city', 'town', 'location', 'municipality'].some(p => k.toLowerCase().includes(p)));\nconst severityKeys = nonEmptyKeys.filter(k => ['severity', 'priority', 'level', 'urgency'].some(p => k.toLowerCase().includes(p)));\nconst booleanKeys = nonEmptyKeys.filter(k => {\n  const l = k.toLowerCase();\n  return ['active', 'status', 'flag', 'enabled', 'subscribed', 'verified', 'approved'].some(p => l.includes(p));\n});\n\n// Compute stats for numeric columns (for imputation)\nconst colStats = {};\nnumericKeys.forEach(k => {\n  const vals = allRows.map(r => r[k]);\n  colStats[k] = { mean: parseFloat(calcMean(vals).toFixed(4)), median: parseFloat(calcMedian(vals).toFixed(4)) };\n});\n\n// Column name map\nconst colNameMap = {};\nnonEmptyKeys.forEach(k => { colNameMap[k] = standardizeColName(k); });\n\n// ════════════════════════════════════════════════\n// DEDUPLICATION HELPERS\n// ════════════════════════════════════════════════\n\n// Build a composite fingerprint for full-row dedup\nfunction rowFingerprint(row, keys) {\n  return keys.map(k => cleanText(String(row[k] || ''))).join('|');\n}\n\n// ════════════════════════════════════════════════\n// MAIN CLEANING LOOP\n// ════════════════════════════════════════════════\nconst seenIds = new Set();\nconst seenFingerprints = new Set();\nconst cleaned = [];\n\nfor (const row of allRows) {\n\n  // Skip completely empty rows\n  const hasValue = nonEmptyKeys.some(k => row[k] !== '' && row[k] !== null && row[k] !== undefined);\n  if (!hasValue) continue;\n\n  // Full-row deduplication (catches duplicates even without a clear ID column)\n  const fingerprint = rowFingerprint(row, nonEmptyKeys);\n  if (seenFingerprints.has(fingerprint)) continue;\n  seenFingerprints.add(fingerprint);\n\n  // ID-based deduplication on first column\n  const idKey = nonEmptyKeys[0];\n  const idVal = cleanText(String(row[idKey] || ''));\n  if (idVal && seenIds.has(idVal)) continue;\n  if (idVal) seenIds.add(idVal);\n\n  const cleanedRow = {};\n\n  for (const origKey of nonEmptyKeys) {\n    const newKey = colNameMap[origKey];\n    let val = row[origKey];\n\n    // Trim strings\n    if (typeof val === 'string') val = val.trim();\n\n    if (timeKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixTime(val);\n    }\n    else if (dateKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixDate(val);\n    }\n    else if (numericKeys.includes(origKey)) {\n      const k = origKey.toLowerCase();\n      if (k.includes('age'))\n        cleanedRow[newKey] = fixNumber(val, 0, 120, colStats[origKey].mean);\n      else if (k.includes('year'))\n        cleanedRow[newKey] = fixNumber(val, 1900, 2100, colStats[origKey].median);\n      else if (k.includes('casual') || k.includes('count') || k.includes('qty') || k.includes('quantity'))\n        cleanedRow[newKey] = fixNumber(val, 0, 500, colStats[origKey].median);\n      else if (k.includes('price') || k.includes('cost') || k.includes('amount') || k.includes('revenue') || k.includes('fee'))\n        cleanedRow[newKey] = fixNumber(val, 0, null, colStats[origKey].median);\n      else if (k.includes('speed') || k.includes('velocity'))\n        cleanedRow[newKey] = fixNumber(val, 0, 400, colStats[origKey].mean);\n      else if (k.includes('salary') || k.includes('income') || k.includes('wage'))\n        cleanedRow[newKey] = fixNumber(val, 0, null, colStats[origKey].median);\n      else if (k.includes('percent') || k.includes('rate') || k.includes('ratio'))\n        cleanedRow[newKey] = fixNumber(val, 0, 100, colStats[origKey].mean);\n      else if (k.includes('lat'))\n        cleanedRow[newKey] = fixNumber(val, -90, 90, null);\n      else if (k.includes('lon') || k.includes('lng'))\n        cleanedRow[newKey] = fixNumber(val, -180, 180, null);\n      else\n        cleanedRow[newKey] = fixNumber(val, null, null, colStats[origKey].mean);\n    }\n    else if (emailKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixEmail(val);\n    }\n    else if (phoneKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixPhone(val);\n    }\n    else if (genderKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixGender(val);\n    }\n    else if (cityKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixCity(val);\n    }\n    else if (severityKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixSeverity(val);\n    }\n    else if (booleanKeys.includes(origKey)) {\n      cleanedRow[newKey] = fixBoolean(val);\n    }\n    else {\n      // Generic text: title case + unknown for empty\n      const s = cleanText(String(val === null || val === undefined ? '' : val));\n      cleanedRow[newKey] = s ? toTitleCase(s) : 'Unknown';\n    }\n  }\n\n  cleaned.push(cleanedRow);\n}\n\n// ════════════════════════════════════════════════\n// SORT: by first date column, or first column\n// ════════════════════════════════════════════════\nconst sortKey = dateKeys.length > 0\n  ? colNameMap[dateKeys[0]]\n  : colNameMap[nonEmptyKeys[0]];\n\ncleaned.sort((a, b) => {\n  const av = String(a[sortKey] || '');\n  const bv = String(b[sortKey] || '');\n  return av.localeCompare(bv);\n});\n\n// ════════════════════════════════════════════════\n// OUTPUT: raw JSON array (no wrapper, no markdown)\n// ════════════════════════════════════════════════\nreturn cleaned.map(row => ({ json: row }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        -64
+      ],
+      "id": "3978ccb2-1cc4-4f9f-9630-21b4383e67ed",
+      "name": "Data cleaning"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Data cleaning",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Download file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Dashboard Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dashboard Generator": {
+      "main": [
+        [
+          {
+            "node": "Upload file1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data cleaning": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a37de575-7e25-44b2-a4cc-f8aa00c66718",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "e3888b536e96106f4df9c3c8a66169df63d6fa454011101d61db5b9900b80b3a"
+  },
+  "id": "RErHLX8GaOPKvYcJ",
+  "tags": []
+}

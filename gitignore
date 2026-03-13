@@ -1,0 +1,31 @@
+# n8n local data (never commit this — contains your credentials)
+.n8n/
+n8n_data/
+
+# Docker override files
+docker-compose.override.yml
+
+# Environment files (contain secrets)
+.env
+.env.local
+.env.production
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Sample data (optional — remove this line if you want to include samples)
+sample_data/*.xlsx
+sample_data/*.csv
+sample_data/*.xls
